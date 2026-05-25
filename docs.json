@@ -1,0 +1,91 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "Userverse",
+  "theme": "luma",
+  "colors": {
+    "primary": "#f41c7c",
+    "light": "#1c1434",
+    "dark": "#fc7cbc"
+  },
+  "favicon": "https://media.brand.dev/f2cb80d8-4fac-482d-87fc-f2e0cecf62ec.svg",
+  "logo": {
+    "light": "https://media.brand.dev/99afb4b8-4331-498b-aff4-43ebcee1882e.svg",
+    "dark": "https://media.brand.dev/99afb4b8-4331-498b-aff4-43ebcee1882e.svg"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/SoftwareVerse/userverse"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/SoftwareVerse/userverse"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Authentication",
+            "pages": [
+              "authentication/overview",
+              "authentication/basic-auth",
+              "authentication/jwt"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/user-management",
+              "guides/company-management",
+              "guides/roles-and-permissions",
+              "guides/email-verification",
+              "guides/password-reset"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/database",
+              "deployment/observability"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "User Endpoints",
+            "pages": [
+              "api-reference/users/auth",
+              "api-reference/users/profile",
+              "api-reference/users/verification",
+              "api-reference/users/password"
+            ]
+          },
+          {
+            "group": "Company Endpoints",
+            "pages": [
+              "api-reference/companies/companies",
+              "api-reference/companies/members",
+              "api-reference/companies/roles"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

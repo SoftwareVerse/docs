@@ -1,0 +1,70 @@
+---
+title: "Introduction"
+description: "Userverse is an open-source FastAPI platform for managing users, organizations, roles, and authentication."
+---
+
+Userverse is an open-source platform designed to make managing users, organizations, and their relationships simple and efficient. It is built for developers, communities, and organizations who want a free, flexible, and secure way to handle user and organization management without relying on closed or proprietary systems.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="User management" icon="user">
+    Register users, handle authentication flows, manage profiles, and control account status with a clean REST API.
+  </Card>
+  <Card title="Organization support" icon="building">
+    Create and manage companies, assign members to organizations, and control access through roles and permissions.
+  </Card>
+  <Card title="JWT authentication" icon="lock">
+    Secure every request with JSON Web Tokens. Configurable secret, algorithm, access token timeout, and refresh token timeout.
+  </Card>
+  <Card title="Email verification" icon="envelope">
+    Built-in email verification flow with SMTP configuration. Resend verification emails without additional setup.
+  </Card>
+  <Card title="Prometheus metrics" icon="chart-line">
+    Expose a `/metrics` endpoint for Prometheus scraping. Tracks unhandled exceptions and is ready for custom instrumentation.
+  </Card>
+  <Card title="OpenTelemetry tracing" icon="binoculars">
+    Instrumented with OpenTelemetry for distributed tracing. Exportable via OTLP to your observability backend.
+  </Card>
+</CardGroup>
+
+## Architecture overview
+
+Userverse is built on a modern Python stack:
+
+| Component | Role |
+|---|---|
+| **FastAPI** | Web framework and API layer |
+| **PostgreSQL** | Primary relational database |
+| **SQLAlchemy** | ORM and database abstraction |
+| **Alembic** | Database schema migrations |
+| **PyJWT** | JWT token generation and validation |
+| **Passlib + bcrypt** | Secure password hashing |
+| **Prometheus client** | Metrics collection and exposition |
+| **OpenTelemetry** | Distributed tracing |
+
+### Project structure
+
+```bash
+├── alembic/          # Migration scripts
+├── app/
+│   ├── database/     # Engine setup, session factory
+│   ├── logic/        # Business logic and services
+│   ├── middleware/   # CORS, logging, error handlers
+│   ├── models/       # Pydantic schemas for validation
+│   ├── routers/      # API endpoints by resource domain
+│   ├── security/     # JWT and password hashing
+│   └── utils/        # Config loader, email, shared helpers
+└── tests/            # Unit and integration test suite
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Clone the repo, install dependencies, and make your first API call in minutes.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/users/auth">
+    Explore the full list of endpoints for users, companies, and roles.
+  </Card>
+</CardGroup>

@@ -1,0 +1,78 @@
+---
+title: "Welcome to Userverse"
+description: "An open-source REST API for managing users, organizations, roles, and authentication — built with FastAPI."
+---
+
+Userverse is a free, flexible, and secure platform for user and organization management. It gives you a complete API for registering users, handling authentication, creating companies, managing roles, and controlling membership — without relying on proprietary systems.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get Userverse running and make your first API call in minutes.
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration">
+    Learn how to configure Userverse using a JSON config file.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/users/auth">
+    Full endpoint documentation with request and response schemas.
+  </Card>
+  <Card title="Authentication" icon="lock" href="/authentication/overview">
+    Understand Basic Auth, JWT tokens, and how to secure your requests.
+  </Card>
+</CardGroup>
+
+## What you can build
+
+Userverse handles the core identity infrastructure so you can focus on your product.
+
+<CardGroup cols={2}>
+  <Card title="User management" icon="user" href="/guides/user-management">
+    Register users, update profiles, and look up accounts.
+  </Card>
+  <Card title="Company management" icon="building" href="/guides/company-management">
+    Create organizations, manage membership, and structure teams.
+  </Card>
+  <Card title="Roles & permissions" icon="shield-check" href="/guides/roles-and-permissions">
+    Define custom roles within companies and assign them to members.
+  </Card>
+  <Card title="Email verification" icon="envelope" href="/guides/email-verification">
+    Verify user accounts via email and resend verification links.
+  </Card>
+</CardGroup>
+
+## Getting started
+
+<Steps>
+  <Step title="Run the API">
+    Start the Userverse server locally using `uvicorn` or the built-in CLI.
+    ```bash
+    uvicorn app.main:create_app --factory --reload --host 0.0.0.0 --port 8501
+    ```
+  </Step>
+  <Step title="Create a user">
+    Register a new user account with Basic Auth credentials.
+    ```bash
+    curl -X POST http://localhost:8501/user/create \
+      -u "user@example.com:YourPassword123" \
+      -H "Content-Type: application/json" \
+      -d '{"first_name": "Jane", "last_name": "Doe"}'
+    ```
+  </Step>
+  <Step title="Log in and get a token">
+    Log in to receive JWT access and refresh tokens.
+    ```bash
+    curl -X PATCH http://localhost:8501/user/login \
+      -u "user@example.com:YourPassword123"
+    ```
+  </Step>
+  <Step title="Use the token">
+    Include the JWT token in subsequent requests via the `Authorization` header.
+    ```bash
+    curl http://localhost:8501/user/get \
+      -H "Authorization: Bearer <your_access_token>"
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  Userverse is open source under the MIT license. Contributions are welcome on [GitHub](https://github.com/SoftwareVerse/userverse).
+</Note>

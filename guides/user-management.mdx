@@ -1,0 +1,187 @@
+---
+title: "User management"
+description: "Register a user, verify their account, log in, update profile details, and list associated companies."
+---
+
+This guide walks you through the full user lifecycle in Userverse: from creating an account to updating profile data and viewing company memberships.
+
+<Steps>
+  <Step title="Register a new account">
+    Send a `POST` request to `/user/create` using HTTP Basic Auth. Provide the user's email as the username and their chosen password as the password. Include optional profile fields in the request body.
+
+    <ParamField body="first_name" type="string">
+      User's first name.
+    </ParamField>
+    <ParamField body="last_name" type="string">
+      User's last name.
+    </ParamField>
+    <ParamField body="phone_number" type="string">
+      Phone number in numeric format, e.g. `1236547899`.
+    </ParamField>
+
+    ```bash
+    curl --request POST \
+      --url http://localhost:8000/user/create \
+      --user "jane@example.com:mysecretpassword" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "first_name": "Jane",
+        "last_name": "Smith",
+        "phone_number": "1236547899"
+      }'
+    ```
+
+    A successful response returns `201 Created` with the new user record.
+
+    <ResponseField name="message" type="string">
+      Confirmation message.
+    </ResponseField>
+    <ResponseField name="data" type="object">
+      <Expandable title="properties">
+        <ResponseField name="id" type="integer">
+          Unique user ID.
+        </ResponseField>
+        <ResponseField name="first_name" type="string">
+          User's first name.
+        </ResponseField>
+        <ResponseField name="last_name" type="string">
+          User's last name.
+        </ResponseField>
+        <ResponseField name="email" type="string">
+          User's email address.
+        </ResponseField>
+        <ResponseField name="phone_number" type="string">
+          User's phone number.
+        </ResponseField>
+        <ResponseField name="status" type="string">
+          Account status. New accounts start as `"Awaiting Verification: User must verify their email"` until the email verification step is completed.
+        </ResponseField>
+        <ResponseField name="is_superuser" type="boolean">
+          Whether the user has superuser privileges.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <Note>
+      After registration, Userverse automatically sends a verification email to the address provided. The account must be verified before accessing protected endpoints. See the [email verification guide](/guides/email-verification).
+    </Note>
+  </Step>
+
+  <Step title="Verify your email">
+    Click the link in the verification email, or follow the steps in the [email verification guide](/guides/email-verification) to activate your account before proceeding.
+  </Step>
+
+  <Step title="Log in">
+    Send a `PATCH` request to `/user/login` using HTTP Basic Auth (email as username, password as password). On success, the API returns a JWT access token and refresh token.
+
+    ```bash
+    curl --request PATCH \
+      --url http://localhost:8000/user/login \
+      --user "jane@example.com:mysecretpassword"
+    ```
+
+    A successful response returns `202 Accepted`.
+
+    <ResponseField name="data" type="object">
+      <Expandable title="properties">
+        <ResponseField name="token_type" type="string">
+          Always `bearer`.
+        </ResponseField>
+        <ResponseField name="access_token" type="string">
+          JWT access token to use in subsequent requests.
+        </ResponseField>
+        <ResponseField name="access_token_expiration" type="string">
+          Expiration timestamp in `YYYY-MM-DD HH:MM:SS` format.
+        </ResponseField>
+        <ResponseField name="refresh_token" type="string">
+          JWT refresh token.
+        </ResponseField>
+        <ResponseField name="refresh_token_expiration" type="string">
+          Refresh token expiration timestamp.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    Store the `access_token` — you will pass it as a `Bearer` token in all subsequent requests.
+  </Step>
+
+  <Step title="Retrieve your profile">
+    Send a `GET` request to `/user/get` with the JWT token in the `Authorization` header.
+
+    ```bash
+    curl --request GET \
+      --url http://localhost:8000/user/get \
+      --header "Authorization: Bearer <your_access_token>"
+    ```
+
+    A successful response returns `200 OK` with the current user record (same shape as the registration response).
+  </Step>
+
+  <Step title="Update your profile">
+    Send a `PATCH` request to `/user/update` with the fields you want to change. All fields are optional.
+
+    <ParamField body="first_name" type="string">
+      Updated first name.
+    </ParamField>
+    <ParamField body="last_name" type="string">
+      Updated last name.
+    </ParamField>
+    <ParamField body="phone_number" type="string">
+      Updated phone number.
+    </ParamField>
+    <ParamField body="password" type="string">
+      New password. For a dedicated password reset flow, see the [password reset guide](/guides/password-reset).
+    </ParamField>
+
+    ```bash
+    curl --request PATCH \
+      --url http://localhost:8000/user/update \
+      --header "Authorization: Bearer <your_access_token>" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "first_name": "Jane",
+        "last_name": "Doe"
+      }'
+    ```
+
+    A successful response returns `201 Created` with the updated user record.
+  </Step>
+
+  <Step title="List your companies">
+    Send a `GET` request to `/user/companies` to retrieve a paginated list of all companies you belong to.
+
+    ```bash
+    curl --request GET \
+      --url http://localhost:8000/user/companies \
+      --header "Authorization: Bearer <your_access_token>"
+    ```
+
+    You can filter results with optional query parameters:
+
+    | Parameter     | Type   | Description                          |
+    | ------------- | ------ | ------------------------------------ |
+    | `name`        | string | Filter by company name.              |
+    | `industry`    | string | Filter by industry.                  |
+    | `email`       | string | Filter by company email.             |
+    | `role_name`   | string | Filter by your role in the company.  |
+
+    A successful response returns `200 OK` with a paginated list of company records.
+  </Step>
+</Steps>
+
+## Related guides
+
+<CardGroup cols={2}>
+  <Card title="Email verification" icon="envelope" href="/guides/email-verification">
+    Activate a new account by verifying the user's email address.
+  </Card>
+  <Card title="Password reset" icon="lock" href="/guides/password-reset">
+    Reset a forgotten password using a one-time PIN sent to email.
+  </Card>
+  <Card title="Company management" icon="building" href="/guides/company-management">
+    Create companies and manage their members.
+  </Card>
+  <Card title="Roles and permissions" icon="shield" href="/guides/roles-and-permissions">
+    Define and manage roles within a company.
+  </Card>
+</CardGroup>

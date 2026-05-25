@@ -1,0 +1,156 @@
+---
+title: 'Authentication'
+description: 'Endpoints for user login and account creation using Basic Auth.'
+---
+
+## Log in
+
+<Badge color="blue">PATCH</Badge> `/user/login`
+
+Authenticates a user and returns a JWT access token and refresh token pair.
+
+<Note>
+  This endpoint uses HTTP Basic Auth. Provide the user's email as the username and their password as the password.
+</Note>
+
+### Request
+
+No request body is required. Credentials are passed via the `Authorization` header.
+
+<ParamField header="Authorization" type="string" required>
+  Basic Auth credentials encoded as `Base64(email:password)`. Example: `Basic dXNlckBleGFtcGxlLmNvbTpwYXNzd29yZA==`
+</ParamField>
+
+### Response
+
+Returns a `202 Accepted` response with a token payload on success.
+
+<ResponseField name="message" type="string">
+  Human-readable status message. Example: `"User logged in successfully"`
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="properties">
+    <ResponseField name="token_type" type="string" required>
+      Always `"bearer"`.
+    </ResponseField>
+    <ResponseField name="access_token" type="string" required>
+      JWT access token used to authenticate subsequent requests.
+    </ResponseField>
+    <ResponseField name="access_token_expiration" type="string" required>
+      Expiration datetime of the access token in `YYYY-MM-DD HH:MM:SS` format.
+    </ResponseField>
+    <ResponseField name="refresh_token" type="string" required>
+      JWT refresh token used to obtain a new access token.
+    </ResponseField>
+    <ResponseField name="refresh_token_expiration" type="string" required>
+      Expiration datetime of the refresh token in `YYYY-MM-DD HH:MM:SS` format.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Code | Description |
+|------|-------------|
+| `400` | Malformed request or missing credentials. |
+| `401` | Invalid email or password. |
+| `404` | No account found for the provided email. |
+| `500` | Internal server error. |
+
+### Example
+
+```bash
+curl --request PATCH \
+  --url https://api.example.com/user/login \
+  --header 'Authorization: Basic dXNlckBleGFtcGxlLmNvbTpwYXNzd29yZA=='
+```
+
+---
+
+## Create a user
+
+<Badge color="green">POST</Badge> `/user/create`
+
+Creates a new user account. Credentials are supplied via Basic Auth and additional profile fields are provided in the request body.
+
+<Note>
+  This endpoint uses HTTP Basic Auth. Provide the new user's email as the username and their desired password as the password.
+</Note>
+
+### Request
+
+<ParamField header="Authorization" type="string" required>
+  Basic Auth credentials encoded as `Base64(email:password)`. The email and password become the new user's login credentials.
+</ParamField>
+
+**Body**
+
+<ParamField body="first_name" type="string">
+  User's first name.
+</ParamField>
+
+<ParamField body="last_name" type="string">
+  User's last name.
+</ParamField>
+
+<ParamField body="phone_number" type="string">
+  User's phone number. Example: `"1236547899"`
+</ParamField>
+
+### Response
+
+Returns a `201 Created` response with the new user's profile on success.
+
+<ResponseField name="message" type="string">
+  Human-readable status message. Example: `"User created successfully"`
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="integer" required>
+      Unique numeric identifier for the user.
+    </ResponseField>
+    <ResponseField name="first_name" type="string">
+      User's first name.
+    </ResponseField>
+    <ResponseField name="last_name" type="string">
+      User's last name.
+    </ResponseField>
+    <ResponseField name="email" type="string" required>
+      User's email address.
+    </ResponseField>
+    <ResponseField name="phone_number" type="string">
+      User's phone number.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Account status. Possible values: `"Awaiting Verification: User must verify their email"`, `"Active: Verified and allowed to log in"`, `"Suspended: Temporarily disabled by admin"`, `"Deactivated: User closed or deleted account"`, `"Banned: Permanently removed for violating terms"`.
+    </ResponseField>
+    <ResponseField name="is_superuser" type="boolean" required>
+      Whether the user has superuser privileges. Defaults to `false`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Code | Description |
+|------|-------------|
+| `400` | Malformed request body or validation error. |
+| `401` | Missing or invalid Basic Auth credentials. |
+| `404` | Resource not found. |
+| `500` | Internal server error. |
+
+### Example
+
+```bash
+curl --request POST \
+  --url https://api.example.com/user/create \
+  --header 'Authorization: Basic dXNlckBleGFtcGxlLmNvbTpwYXNzd29yZA==' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "phone_number": "1236547899"
+  }'
+```

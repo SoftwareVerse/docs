@@ -1,0 +1,291 @@
+---
+title: 'Roles'
+description: 'Create, update, delete, and list roles within a company.'
+---
+
+All endpoints require a valid JWT Bearer token in the `Authorization` header.
+
+Each company is automatically provisioned with two system roles when it is created: **Administrator** (full access to manage users and data) and **Viewer** (read-only access to company data). Default roles cannot be deleted.
+
+---
+
+## Create a role
+
+Creates a new custom role for the specified company.
+
+```
+POST /company/{company_id}/role
+```
+
+### Path parameters
+
+<ParamField path="company_id" type="integer" required>
+  The unique identifier of the company the role belongs to.
+</ParamField>
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  Name of the new role. Must be unique within the company.
+</ParamField>
+
+<ParamField body="description" type="string">
+  A human-readable description of the role's permissions or purpose.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The newly created role.
+  <Expandable title="data properties">
+    <ResponseField name="name" type="string">
+      Role name.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Role description.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | A role with the same name already exists in this company, or the request body is invalid. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request POST \
+  --url https://api.example.com/company/42/role \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Billing Manager",
+    "description": "Can view and manage billing information."
+  }'
+```
+
+---
+
+## Update a role
+
+Updates the name or description of an existing role identified by its current name.
+
+```
+PATCH /company/{company_id}/role/{name}
+```
+
+### Path parameters
+
+<ParamField path="company_id" type="integer" required>
+  The ID of the company the role belongs to.
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  The current name of the role to update.
+</ParamField>
+
+### Request body
+
+<ParamField body="name" type="string">
+  New name for the role.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Updated description for the role.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The updated role.
+  <Expandable title="data properties">
+    <ResponseField name="name" type="string">
+      Updated role name.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Updated role description.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | The request body is invalid. |
+| `404`  | No role with the given name was found for this company. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request PATCH \
+  --url 'https://api.example.com/company/42/role/Billing%20Manager' \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Finance Manager",
+    "description": "Can view and manage all financial records."
+  }'
+```
+
+---
+
+## Delete a role
+
+Deletes a custom role from a company. All users currently assigned the deleted role are automatically reassigned to the specified replacement role.
+
+```
+DELETE /company/{company_id}/role
+```
+
+<Warning>
+  Default system roles (`Administrator` and `Viewer`) cannot be deleted. Attempting to do so will return a `400` error.
+</Warning>
+
+### Path parameters
+
+<ParamField path="company_id" type="integer" required>
+  The ID of the company to delete the role from.
+</ParamField>
+
+### Request body
+
+<ParamField body="role_name_to_delete" type="string" required>
+  Name of the role to delete. Cannot be a default system role.
+</ParamField>
+
+<ParamField body="replacement_role_name" type="string" required>
+  Name of the role that affected users will be reassigned to after deletion.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  A result summary object. The exact shape is determined at runtime and may include details about reassigned users.
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | `role_name_to_delete` is a default system role, or the request body is invalid. |
+| `404`  | The role to delete or the replacement role was not found. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request DELETE \
+  --url https://api.example.com/company/42/role \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "role_name_to_delete": "Finance Manager",
+    "replacement_role_name": "Viewer"
+  }'
+```
+
+---
+
+## List roles
+
+Returns a paginated list of all roles associated with a company. Supports filtering by name and description.
+
+```
+GET /company/{company_id}/roles
+```
+
+### Path parameters
+
+<ParamField path="company_id" type="integer" required>
+  The ID of the company whose roles you want to retrieve.
+</ParamField>
+
+### Query parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number to retrieve. Must be `1` or greater.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="10">
+  Number of records per page. Accepted range: `1`–`100`.
+</ParamField>
+
+<ParamField query="name" type="string">
+  Filter results to roles whose name matches this value.
+</ParamField>
+
+<ParamField query="description" type="string">
+  Filter results to roles whose description matches this value.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Paginated response wrapper.
+  <Expandable title="data properties">
+    <ResponseField name="records" type="object[]">
+      Array of role objects.
+      <Expandable title="record properties">
+        <ResponseField name="name" type="string">
+          Role name.
+        </ResponseField>
+        <ResponseField name="description" type="string">
+          Role description.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="pagination" type="object">
+      Pagination metadata.
+      <Expandable title="pagination properties">
+        <ResponseField name="total_records" type="integer">
+          Total number of matching roles.
+        </ResponseField>
+        <ResponseField name="limit" type="integer">
+          Number of records per page.
+        </ResponseField>
+        <ResponseField name="current_page" type="integer">
+          The current page number.
+        </ResponseField>
+        <ResponseField name="total_pages" type="integer">
+          Total number of available pages.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | The request contains invalid query parameters. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request GET \
+  --url 'https://api.example.com/company/42/roles?page=1&limit=10&name=Admin' \
+  --header 'Authorization: Bearer <token>'
+```

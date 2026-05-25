@@ -1,0 +1,96 @@
+---
+title: 'Verification'
+description: 'Endpoints for verifying a user account and resending verification emails.'
+---
+
+## Verify account
+
+<Badge color="blue">GET</Badge> `/user/verify`
+
+Verifies a user's account using the token from the email verification link. No authentication is required.
+
+<Note>
+  This endpoint is typically called by following a link in the verification email sent after account creation. The token is appended as a query parameter.
+</Note>
+
+### Request
+
+<ParamField query="token" type="string" required>
+  The verification token included in the email verification link.
+</ParamField>
+
+### Response
+
+Returns a `201 Created` response on successful verification.
+
+<ResponseField name="message" type="string">
+  Human-readable status message. Example: `"User account verified successfully"`
+</ResponseField>
+
+<ResponseField name="data" type="null">
+  Always `null` for this endpoint.
+</ResponseField>
+
+### Error codes
+
+| Code | Description |
+|------|-------------|
+| `400` | Token is missing, malformed, or has already been used. |
+| `404` | No account associated with the provided token. |
+| `500` | Internal server error. |
+
+### Example
+
+```bash
+curl --request GET \
+  --url 'https://api.example.com/user/verify?token=<verification_token>'
+```
+
+---
+
+## Resend verification email
+
+<Badge color="green">POST</Badge> `/user/resend-verification`
+
+Sends a new verification email to the authenticated user's email address.
+
+<Warning>
+  This endpoint will return an error if the account is already verified.
+</Warning>
+
+### Request
+
+<ParamField header="Authorization" type="string" required>
+  JWT Bearer token. Example: `Bearer <access_token>`
+</ParamField>
+
+No request body is required.
+
+### Response
+
+Returns a `200 OK` response on success.
+
+<ResponseField name="message" type="string">
+  Human-readable status message. Example: `"Verification email resent successfully"`
+</ResponseField>
+
+<ResponseField name="data" type="null">
+  Always `null` for this endpoint.
+</ResponseField>
+
+### Error codes
+
+| Code | Description |
+|------|-------------|
+| `400` | Account is already active or invalid request. |
+| `401` | Missing or invalid Bearer token. |
+| `404` | User not found. |
+| `500` | Internal server error. |
+
+### Example
+
+```bash
+curl --request POST \
+  --url https://api.example.com/user/resend-verification \
+  --header 'Authorization: Bearer <access_token>'
+```

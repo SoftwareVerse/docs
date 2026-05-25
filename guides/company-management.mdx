@@ -1,0 +1,214 @@
+---
+title: "Company management"
+description: "Create a company, look it up, update its details, and manage the users who belong to it."
+---
+
+This guide covers the full company lifecycle: creating a company, fetching and updating its details, and adding or removing members.
+
+<Note>
+  All company endpoints require a valid JWT Bearer token. Obtain one by logging in with `PATCH /user/login`. See the [user management guide](/guides/user-management).
+</Note>
+
+## Create a company
+
+<Steps>
+  <Step title="Create the company">
+    Send a `POST` request to `/company` with the company details. The authenticated user becomes the company's owner and is automatically added as a member with the **Administrator** role.
+
+    Two default roles are created for every new company:
+    - **Administrator** — full access to manage users and data.
+    - **Viewer** — read-only access to company data.
+
+    <ParamField body="email" type="string" required>
+      Company email address. Used as a unique identifier when looking up the company.
+    </ParamField>
+    <ParamField body="name" type="string">
+      Company display name.
+    </ParamField>
+    <ParamField body="description" type="string">
+      Short description of the company.
+    </ParamField>
+    <ParamField body="industry" type="string">
+      Industry the company operates in.
+    </ParamField>
+    <ParamField body="phone_number" type="string">
+      Contact phone number, e.g. `1236547899`.
+    </ParamField>
+    <ParamField body="address" type="object">
+      Optional postal address.
+      <Expandable title="address properties">
+        <ParamField body="street" type="string">Street address.</ParamField>
+        <ParamField body="city" type="string">City.</ParamField>
+        <ParamField body="state" type="string">State or province abbreviation.</ParamField>
+        <ParamField body="postal_code" type="string">Postal/ZIP code.</ParamField>
+        <ParamField body="country" type="string">Country name.</ParamField>
+      </Expandable>
+    </ParamField>
+
+    ```bash
+    curl --request POST \
+      --url http://localhost:8000/company \
+      --header "Authorization: Bearer <your_access_token>" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "email": "acme@example.com",
+        "name": "Acme Corp",
+        "description": "We make everything.",
+        "industry": "Manufacturing",
+        "phone_number": "1236547899",
+        "address": {
+          "street": "123 Main St",
+          "city": "Cape Town",
+          "state": "CT",
+          "postal_code": "8000",
+          "country": "South Africa"
+        }
+      }'
+    ```
+
+    A successful response returns `201 Created` with the new company record.
+
+    <ResponseField name="data" type="object">
+      <Expandable title="properties">
+        <ResponseField name="id" type="integer">
+          Unique company ID. Save this — you need it for most subsequent operations.
+        </ResponseField>
+        <ResponseField name="name" type="string">Company display name.</ResponseField>
+        <ResponseField name="description" type="string">Company description.</ResponseField>
+        <ResponseField name="industry" type="string">Industry.</ResponseField>
+        <ResponseField name="phone_number" type="string">Contact phone number.</ResponseField>
+        <ResponseField name="email" type="string">Company email address.</ResponseField>
+        <ResponseField name="address" type="object">Postal address object.</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Step>
+
+  <Step title="Add users to the company">
+    Use `POST /company/{company_id}/users` to invite existing Userverse users by email. You must specify a role — any role that exists on the company.
+
+    <ParamField body="email" type="string" required>
+      Email address of the user to add.
+    </ParamField>
+    <ParamField body="role" type="string">
+      Role name to assign. Defaults to `Viewer` if omitted.
+    </ParamField>
+
+    ```bash
+    curl --request POST \
+      --url http://localhost:8000/company/42/users \
+      --header "Authorization: Bearer <your_access_token>" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "email": "bob@example.com",
+        "role": "Viewer"
+      }'
+    ```
+
+    A successful response returns `201 Created`.
+  </Step>
+</Steps>
+
+## Fetch a company
+
+Send a `GET` request to `/company` and provide either `email` or `company_id` as a query parameter. When both are provided, `email` takes priority.
+
+<Warning>
+  You must be a member of the company to retrieve its details.
+</Warning>
+
+```bash
+# Look up by email
+curl --request GET \
+  --url "http://localhost:8000/company?email=acme@example.com" \
+  --header "Authorization: Bearer <your_access_token>"
+
+# Look up by ID
+curl --request GET \
+  --url "http://localhost:8000/company?company_id=42" \
+  --header "Authorization: Bearer <your_access_token>"
+```
+
+A successful response returns `200 OK` with the company record.
+
+## Update a company
+
+Send a `PATCH` request to `/company/{company_id}` with the fields you want to change. All fields are optional.
+
+<Warning>
+  You must have the **Administrator** role in the company to update it.
+</Warning>
+
+```bash
+curl --request PATCH \
+  --url http://localhost:8000/company/42 \
+  --header "Authorization: Bearer <your_access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "name": "Acme Corporation",
+    "description": "Updated description.",
+    "industry": "Technology"
+  }'
+```
+
+A successful response returns `200 OK` with the updated company record.
+
+## Manage company members
+
+### List members
+
+Send a `GET` request to `/company/{company_id}/users` to retrieve a paginated list of members.
+
+```bash
+curl --request GET \
+  --url "http://localhost:8000/company/42/users" \
+  --header "Authorization: Bearer <your_access_token>"
+```
+
+You can filter the results with optional query parameters:
+
+| Parameter    | Type   | Description                   |
+| ------------ | ------ | ----------------------------- |
+| `role_name`  | string | Filter by role name.          |
+| `first_name` | string | Filter by user first name.    |
+| `last_name`  | string | Filter by user last name.     |
+| `email`      | string | Filter by user email address. |
+
+Each record in the response includes all standard user fields plus a `role_name` field indicating the user's role in this company.
+
+### Add a member
+
+Send a `POST` request to `/company/{company_id}/users` with the user's email and the role to assign.
+
+```bash
+curl --request POST \
+  --url http://localhost:8000/company/42/users \
+  --header "Authorization: Bearer <your_access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "email": "bob@example.com",
+    "role": "Viewer"
+  }'
+```
+
+### Remove a member
+
+Send a `DELETE` request to `/company/{company_id}/user/{user_id}` to remove a specific user.
+
+```bash
+curl --request DELETE \
+  --url http://localhost:8000/company/42/user/7 \
+  --header "Authorization: Bearer <your_access_token>"
+```
+
+A successful response returns `200 OK` with the removed user's record.
+
+## Related guides
+
+<CardGroup cols={2}>
+  <Card title="Roles and permissions" icon="shield" href="/guides/roles-and-permissions">
+    Create and manage custom roles within a company.
+  </Card>
+  <Card title="User management" icon="user" href="/guides/user-management">
+    Register, log in, and manage user profiles.
+  </Card>
+</CardGroup>

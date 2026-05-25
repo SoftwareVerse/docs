@@ -1,0 +1,98 @@
+---
+title: "Email verification"
+description: "Understand how Userverse verifies user email addresses after registration and how to resend the verification email when needed."
+---
+
+Userverse requires users to verify their email address before they can access protected endpoints. This guide explains the verification flow and shows you how to handle common scenarios.
+
+## How it works
+
+<Steps>
+  <Step title="Register a new account">
+    When you call `POST /user/create`, Userverse creates the account and immediately sends a verification email to the address provided. The email contains a link with a short-lived token.
+
+    ```bash
+    curl --request POST \
+      --url http://localhost:8000/user/create \
+      --user "jane@example.com:mysecretpassword" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "first_name": "Jane",
+        "last_name": "Smith"
+      }'
+    ```
+
+    <Note>
+      Sending verification emails requires a working mail server configuration. See [configuration](/configuration) for the required `HOST`, `PORT`, `USERNAME`, and `PASSWORD` settings.
+    </Note>
+  </Step>
+
+  <Step title="User clicks the verification link">
+    The link in the email points to `GET /user/verify?token=<token>`. When the user visits this URL, Userverse validates the token and activates the account.
+
+    You can also call this endpoint directly:
+
+    ```bash
+    curl --request GET \
+      --url "http://localhost:8000/user/verify?token=<verification_token>"
+    ```
+
+    A successful response returns `201 Created` with a confirmation message. No authentication is required — the token itself proves the user's identity.
+  </Step>
+
+  <Step title="Access protected endpoints">
+    Once verified, the user can log in and access all JWT-protected endpoints normally.
+
+    ```bash
+    curl --request PATCH \
+      --url http://localhost:8000/user/login \
+      --user "jane@example.com:mysecretpassword"
+    ```
+  </Step>
+</Steps>
+
+## Unverified accounts
+
+If an unverified user attempts to access an endpoint that enforces the status check, the API returns an error indicating the account is not active. The user must verify their email before proceeding.
+
+## Resend the verification email
+
+If the original email was lost or the token expired, the user can request a new one. This endpoint requires the user to be logged in.
+
+```bash
+curl --request POST \
+  --url http://localhost:8000/user/resend-verification \
+  --header "Authorization: Bearer <your_access_token>"
+```
+
+A successful response returns `200 OK` confirming the email was resent.
+
+
+
+## Email configuration
+
+Userverse uses an SMTP mail server to send verification emails. Configure the `email` block in your JSON config file:
+
+| Config key        | Description                         |
+| ----------------- | ----------------------------------- |
+| `email.HOST`      | SMTP server hostname.               |
+| `email.PORT`      | SMTP server port (e.g. `587`).      |
+| `email.USERNAME`  | SMTP account username or address.   |
+| `email.PASSWORD`  | SMTP account password.              |
+
+Refer to the [configuration guide](/configuration) for the full settings reference.
+
+<Tip>
+  If a user reports that their verification link is not working, use the resend endpoint to issue a fresh token.
+</Tip>
+
+## Related guides
+
+<CardGroup cols={2}>
+  <Card title="User management" icon="user" href="/guides/user-management">
+    Full user lifecycle: register, log in, and update your profile.
+  </Card>
+  <Card title="Password reset" icon="lock" href="/guides/password-reset">
+    Reset a forgotten password using a one-time PIN.
+  </Card>
+</CardGroup>

@@ -1,0 +1,276 @@
+---
+title: 'Members'
+description: 'List, add, and remove users from a company.'
+---
+
+All endpoints require a valid JWT Bearer token in the `Authorization` header.
+
+---
+
+## List company members
+
+Returns a paginated list of all users who belong to a specific company. Supports filtering by role, name, and email.
+
+```
+GET /company/{company_id}/users
+```
+
+### Path parameters
+
+<ParamField path="company_id" type="integer" required>
+  The ID of the company whose members you want to retrieve.
+</ParamField>
+
+### Query parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number to retrieve. Must be `1` or greater.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="10">
+  Number of records per page. Accepted range: `1`–`100`.
+</ParamField>
+
+<ParamField query="role_name" type="string">
+  Filter results to members with this role name.
+</ParamField>
+
+<ParamField query="first_name" type="string">
+  Filter results by user first name.
+</ParamField>
+
+<ParamField query="last_name" type="string">
+  Filter results by user last name.
+</ParamField>
+
+<ParamField query="email" type="string">
+  Filter results by user email address.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Paginated response wrapper.
+  <Expandable title="data properties">
+    <ResponseField name="records" type="object[]">
+      Array of company member objects.
+      <Expandable title="record properties">
+        <ResponseField name="id" type="integer">
+          Unique identifier for the user.
+        </ResponseField>
+        <ResponseField name="email" type="string">
+          User email address.
+        </ResponseField>
+        <ResponseField name="first_name" type="string">
+          User's first name.
+        </ResponseField>
+        <ResponseField name="last_name" type="string">
+          User's last name.
+        </ResponseField>
+        <ResponseField name="phone_number" type="string">
+          User's phone number.
+        </ResponseField>
+        <ResponseField name="status" type="string">
+          Account status. Possible values: `"Awaiting Verification: User must verify their email"`, `"Active: Verified and allowed to log in"`, `"Suspended: Temporarily disabled by admin"`, `"Deactivated: User closed or deleted account"`, `"Banned: Permanently removed for violating terms"`.
+        </ResponseField>
+        <ResponseField name="is_superuser" type="boolean">
+          Whether the user has global superuser privileges.
+        </ResponseField>
+        <ResponseField name="role_name" type="string">
+          The role this user holds within the company.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="pagination" type="object">
+      Pagination metadata.
+      <Expandable title="pagination properties">
+        <ResponseField name="total_records" type="integer">
+          Total number of matching records.
+        </ResponseField>
+        <ResponseField name="limit" type="integer">
+          Number of records per page.
+        </ResponseField>
+        <ResponseField name="current_page" type="integer">
+          The current page number.
+        </ResponseField>
+        <ResponseField name="total_pages" type="integer">
+          Total number of available pages.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | The request contains invalid query parameters. |
+| `404`  | No company found with the given `company_id`. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request GET \
+  --url 'https://api.example.com/company/42/users?page=1&limit=20&role_name=Viewer' \
+  --header 'Authorization: Bearer <token>'
+```
+
+---
+
+## Add a member
+
+Adds an existing user to a company and assigns them a role.
+
+```
+POST /company/{company_id}/users
+```
+
+### Path parameters
+
+<ParamField path="company_id" type="integer" required>
+  The ID of the company to add the user to.
+</ParamField>
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  Email address of the user to add. Example: `"user.one@email.com"`.
+</ParamField>
+
+<ParamField body="role" type="string" default="Viewer">
+  Name of the role to assign to the user within the company. Defaults to `"Viewer"` if not specified.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The updated company record.
+  <Expandable title="data properties">
+    <ResponseField name="id" type="integer">
+      Unique identifier for the company.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      Company email address.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Company display name.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Company description.
+    </ResponseField>
+    <ResponseField name="industry" type="string">
+      Company industry.
+    </ResponseField>
+    <ResponseField name="phone_number" type="string">
+      Company phone number.
+    </ResponseField>
+    <ResponseField name="address" type="object">
+      Company address object containing `street`, `city`, `state`, `postal_code`, and `country`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | The user is already a member of this company, or the request body is invalid. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request POST \
+  --url https://api.example.com/company/42/users \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "user.one@email.com",
+    "role": "Administrator"
+  }'
+```
+
+---
+
+## Remove a member
+
+Removes a user from a company. The user's account is not deleted.
+
+```
+DELETE /company/{company_id}/user/{user_id}
+```
+
+<Warning>
+  This action cannot be undone. The user will lose all access to the company immediately. Superadmin users cannot be removed.
+</Warning>
+
+### Path parameters
+
+<ParamField path="company_id" type="integer" required>
+  The ID of the company to remove the user from.
+</ParamField>
+
+<ParamField path="user_id" type="integer" required>
+  The ID of the user to remove.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The removed user's membership record.
+  <Expandable title="data properties">
+    <ResponseField name="id" type="integer">
+      Unique identifier for the user.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      User email address.
+    </ResponseField>
+    <ResponseField name="first_name" type="string">
+      User's first name.
+    </ResponseField>
+    <ResponseField name="last_name" type="string">
+      User's last name.
+    </ResponseField>
+    <ResponseField name="phone_number" type="string">
+      User's phone number.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Account status. Possible values: `"Awaiting Verification: User must verify their email"`, `"Active: Verified and allowed to log in"`, `"Suspended: Temporarily disabled by admin"`, `"Deactivated: User closed or deleted account"`, `"Banned: Permanently removed for violating terms"`.
+    </ResponseField>
+    <ResponseField name="is_superuser" type="boolean">
+      Whether the user has global superuser privileges.
+    </ResponseField>
+    <ResponseField name="role_name" type="string">
+      The role the user held within the company prior to removal.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | The user is not a member of this company, or the user is a superadmin. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request DELETE \
+  --url https://api.example.com/company/42/user/7 \
+  --header 'Authorization: Bearer <token>'
+```

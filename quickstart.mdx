@@ -1,0 +1,160 @@
+---
+title: "Quickstart"
+description: "Get Userverse running locally and make your first authenticated API request."
+---
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the Userverse repository from GitHub and enter the project directory.
+
+    ```bash
+    git clone https://github.com/SoftwareVerse/userverse.git
+    cd userverse
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Userverse uses [uv](https://github.com/astral-sh/uv) for dependency management. Install all dependencies with:
+
+    ```bash
+    uv sync
+    ```
+
+    <Note>
+      You need Python 3.12 or later and `uv` installed. If you don't have `uv`, install it with `pip install uv`.
+    </Note>
+  </Step>
+
+  <Step title="Configure the application">
+    Copy the sample configuration file and update it with your settings:
+
+    ```bash
+    cp sample-config.json config-dev.json
+    ```
+
+    At minimum, update the `jwt.SECRET` and the `email` block before starting the server. See the [configuration reference](/configuration) for a full description of every option.
+  </Step>
+
+  <Step title="Start the server">
+    Choose the mode that fits your workflow.
+
+    <CodeGroup>
+
+    ```bash Development mode (auto-reload)
+    export ENV=development
+    export JSON_CONFIG_PATH=config-dev.json
+    uvicorn app.main:create_app --factory --reload --host 0.0.0.0 --port 8501
+    ```
+
+    ```bash CLI mode (production)
+    uv run -m app.main \
+      --env production \
+      --json_config_path sample-config.json \
+      --host 0.0.0.0 \
+      --port 8500 \
+      --workers 4
+    ```
+
+    </CodeGroup>
+
+    <Tip>
+      Development mode supports live code reload via `--reload` and is ideal for local development. CLI mode supports multiple Uvicorn workers for production scaling but does not enable reload.
+    </Tip>
+
+    Once the server is running, visit `http://localhost:8501` (or whichever port you chose). You should see:
+
+    ```json
+    {
+      "status": "ok",
+      "name": "Userverse",
+      "message": "Welcome to the Userverse backend API"
+    }
+    ```
+  </Step>
+
+  <Step title="Create your first user">
+    The `POST /user/create` endpoint uses HTTP Basic Auth — pass your email as the username and your desired password as the password.
+
+    ```bash
+    curl -X POST http://localhost:8501/user/create \
+      -u "you@example.com:yourpassword" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "phone_number": "1234567890"
+      }'
+    ```
+
+    A successful response returns the created user:
+
+    ```json
+    {
+      "message": "User created successfully",
+      "data": {
+        "id": 1,
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "email": "you@example.com",
+        "phone_number": "1234567890",
+        "status": "Awaiting Verification: User must verify their email",
+        "is_superuser": false
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Log in to get a token">
+    Call `PATCH /user/login` with your credentials using HTTP Basic Auth. Userverse returns a JWT access token and a refresh token.
+
+    ```bash
+    curl -X PATCH http://localhost:8501/user/login \
+      -u "you@example.com:yourpassword"
+    ```
+
+    Save the `access_token` from the response — you will need it for authenticated requests.
+
+    ```json
+    {
+      "message": "User logged in successfully",
+      "data": {
+        "token_type": "bearer",
+        "access_token": "<your-jwt-token>",
+        "access_token_expiration": "2026-04-01 10:00:00",
+        "refresh_token": "<your-refresh-token>",
+        "refresh_token_expiration": "2026-04-01 11:00:00"
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Make an authenticated request">
+    Pass the access token as a `Bearer` token in the `Authorization` header to call protected endpoints.
+
+    ```bash
+    curl -X GET http://localhost:8501/user/get \
+      -H "Authorization: Bearer <your-jwt-token>"
+    ```
+
+    A successful response returns your user profile:
+
+    ```json
+    {
+      "message": "User found",
+      "data": {
+        "id": 1,
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "email": "you@example.com",
+        "phone_number": "1234567890",
+        "status": "Awaiting Verification: User must verify their email",
+        "is_superuser": false
+      }
+    }
+    ```
+
+    <Warning>
+      Tokens expire based on the `jwt.TIMEOUT` value in your config (default: 30 minutes). Re-authenticate via `PATCH /user/login` to obtain a new token pair.
+    </Warning>
+  </Step>
+</Steps>

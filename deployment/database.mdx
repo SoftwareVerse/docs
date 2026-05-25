@@ -1,0 +1,88 @@
+---
+title: 'Database setup'
+description: 'Configure a PostgreSQL database for Userverse and apply schema migrations with Alembic.'
+---
+
+Userverse uses [SQLAlchemy](https://www.sqlalchemy.org/) to communicate with the database and [Alembic](https://alembic.sqlalchemy.org/) to manage schema migrations. PostgreSQL is the recommended database for production deployments.
+
+## Configuration
+
+Add a `database` block to your JSON config file. The `TYPE`, `HOST`, `PORT`, `USERNAME`, `PASSWORD`, and `NAME` fields are all required when using PostgreSQL.
+
+```json config.json
+{
+    "database": {
+        "HOST": "db.example.com",
+        "PORT": 5432,
+        "USERNAME": "userverse",
+        "PASSWORD": "strongpassword",
+        "NAME": "userverse",
+        "TYPE": "postgresql"
+    }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `TYPE` | string | Database engine. Use `postgresql` for production. |
+| `HOST` | string | Hostname or IP address of the database server. |
+| `PORT` | number | Port the database listens on. Default PostgreSQL port is `5432`. |
+| `USERNAME` | string | Database user with read/write access to the target database. |
+| `PASSWORD` | string | Password for the database user. |
+| `NAME` | string | Name of the database to connect to. |
+
+<Note>
+  If the `database` block is missing or incomplete, Userverse falls back to a local SQLite file. SQLite is only suitable for development and testing.
+</Note>
+
+## Initial setup
+
+<Steps>
+  <Step title="Create the database and user">
+
+    Connect to your PostgreSQL instance and create a dedicated database and user for Userverse:
+
+    ```sql
+    CREATE USER userverse WITH PASSWORD 'strongpassword';
+    CREATE DATABASE userverse OWNER userverse;
+    ```
+
+  </Step>
+
+  <Step title="Update your config file">
+
+    Add the `database` block shown above to your JSON config file with the credentials you just created. Set `JSON_CONFIG_PATH` to point to that file before starting the application:
+
+    ```bash
+    export JSON_CONFIG_PATH=/path/to/config.json
+    ```
+
+  </Step>
+
+  <Step title="Run migrations">
+
+    From the repository root, apply all pending Alembic migrations to create the schema:
+
+    ```bash
+    alembic upgrade head
+    ```
+
+    Alembic reads the database URL from `alembic.ini`. Update the `sqlalchemy.url` line in that file to match your database before running migrations:
+
+    ```ini alembic.ini
+    sqlalchemy.url = postgresql://userverse:strongpassword@db.example.com:5432/userverse
+    ```
+
+  </Step>
+</Steps>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Docker deployment" icon="docker" href="/deployment/docker">
+    Build and run Userverse as a Docker container.
+  </Card>
+  <Card title="Observability" icon="chart-line" href="/deployment/observability">
+    Prometheus metrics, tracing, and request logging.
+  </Card>
+</CardGroup>

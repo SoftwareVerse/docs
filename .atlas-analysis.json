@@ -1,0 +1,107 @@
+{
+  "projectType": "api-service",
+  "projectName": "Userverse",
+  "projectDescription": "An open-source FastAPI-based REST API for managing users, organizations, roles, and authentication.",
+  "theme": "luma",
+  "primaryColor": "#f41c7c",
+  "lightColor": "#1c1434",
+  "darkColor": "#fc7cbc",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Authentication",
+            "pages": [
+              "authentication/overview",
+              "authentication/basic-auth",
+              "authentication/jwt"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/user-management",
+              "guides/company-management",
+              "guides/roles-and-permissions",
+              "guides/email-verification",
+              "guides/password-reset"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/database",
+              "deployment/observability"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "User Endpoints",
+            "pages": [
+              "api-reference/users/auth",
+              "api-reference/users/profile",
+              "api-reference/users/verification",
+              "api-reference/users/password"
+            ]
+          },
+          {
+            "group": "Company Endpoints",
+            "pages": [
+              "api-reference/companies/companies",
+              "api-reference/companies/members",
+              "api-reference/companies/roles"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "User registration and login with Basic Auth and JWT tokens",
+    "Email verification with token-based account activation",
+    "OTP-based password reset flow",
+    "Company (organization) creation and management",
+    "Role-based access control within companies",
+    "Company user membership management",
+    "Prometheus metrics and OpenTelemetry tracing",
+    "PostgreSQL with SQLAlchemy and Alembic migrations",
+    "CORS configuration with allowlist/blocklist support",
+    "Configurable via JSON config file or environment variables"
+  ],
+  "publicApiSurface": [
+    "PATCH /user/login — Basic Auth login, returns JWT tokens",
+    "POST /user/create — Create a new user account",
+    "GET /user/get — Get authenticated user profile",
+    "PATCH /user/update — Update user profile",
+    "GET /user/companies — List companies the user belongs to",
+    "GET /user/verify — Verify user account with email token",
+    "POST /user/resend-verification — Resend verification email",
+    "PATCH /password-reset/request — Request OTP for password reset",
+    "PATCH /password-reset/validate-otp — Validate OTP and change password",
+    "POST /company — Create a new company",
+    "GET /company — Get company by email or ID",
+    "PATCH /company/{company_id} — Update company details",
+    "GET /company/{company_id}/users — List company members (paginated)",
+    "POST /company/{company_id}/users — Add user to company",
+    "DELETE /company/{company_id}/user/{user_id} — Remove user from company",
+    "POST /company/{company_id}/role — Create a company role",
+    "PATCH /company/{company_id}/role/{name} — Update a role",
+    "DELETE /company/{company_id}/role — Delete a role",
+    "GET /company/{company_id}/roles — List company roles (paginated)"
+  ]
+}

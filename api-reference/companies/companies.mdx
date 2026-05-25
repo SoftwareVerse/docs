@@ -1,0 +1,311 @@
+---
+title: 'Companies'
+description: 'Create, retrieve, and update companies in Userverse.'
+---
+
+All endpoints require a valid JWT Bearer token in the `Authorization` header.
+
+---
+
+## Create a company
+
+Creates a new company record and automatically initializes two default roles: **Administrator** and **Viewer**.
+
+```
+POST /company
+```
+
+<Note>
+  The authenticated user becomes the initial owner. Default roles are created and attached to the company on success.
+</Note>
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  Company email address. Must be a valid email format and unique across all companies.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Display name of the company.
+</ParamField>
+
+<ParamField body="description" type="string">
+  A short description of the company.
+</ParamField>
+
+<ParamField body="industry" type="string">
+  The industry the company operates in (e.g., `"Technology"`, `"Finance"`).
+</ParamField>
+
+<ParamField body="phone_number" type="string">
+  Company contact phone number. Example: `"1236547899"`.
+</ParamField>
+
+<ParamField body="address" type="object">
+  Company address. All fields are optional.
+  <Expandable title="address properties">
+    <ParamField body="street" type="string">
+      Street address. Example: `"123 Main St"`.
+    </ParamField>
+    <ParamField body="city" type="string">
+      City name. Example: `"Cape Town"`.
+    </ParamField>
+    <ParamField body="state" type="string">
+      State or province code. Example: `"CT"`.
+    </ParamField>
+    <ParamField body="postal_code" type="string">
+      Postal or ZIP code. Example: `"8000"`.
+    </ParamField>
+    <ParamField body="country" type="string">
+      Country name. Example: `"South Africa"`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The newly created company.
+  <Expandable title="data properties">
+    <ResponseField name="id" type="integer">
+      Unique identifier for the company.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      Company email address.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Company display name.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Company description.
+    </ResponseField>
+    <ResponseField name="industry" type="string">
+      Company industry.
+    </ResponseField>
+    <ResponseField name="phone_number" type="string">
+      Company phone number.
+    </ResponseField>
+    <ResponseField name="address" type="object">
+      Company address object containing `street`, `city`, `state`, `postal_code`, and `country`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | A company with the provided email already exists, or the request body is invalid. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request POST \
+  --url https://api.example.com/company \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "acme@example.com",
+    "name": "Acme Corp",
+    "description": "A leading provider of widgets.",
+    "industry": "Manufacturing",
+    "phone_number": "1236547899",
+    "address": {
+      "street": "123 Main St",
+      "city": "Cape Town",
+      "state": "CT",
+      "postal_code": "8000",
+      "country": "South Africa"
+    }
+  }'
+```
+
+---
+
+## Get a company
+
+Retrieves a single company by email address or company ID. You must supply at least one of these query parameters. If both are provided, `email` takes priority.
+
+```
+GET /company
+```
+
+### Query parameters
+
+<ParamField query="email" type="string">
+  Company email address to search by.
+</ParamField>
+
+<ParamField query="company_id" type="integer">
+  Numeric company ID to search by.
+</ParamField>
+
+<Note>
+  At least one of `email` or `company_id` is required. Requests with neither parameter will return a `400` error.
+</Note>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The matching company record.
+  <Expandable title="data properties">
+    <ResponseField name="id" type="integer">
+      Unique identifier for the company.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      Company email address.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Company display name.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Company description.
+    </ResponseField>
+    <ResponseField name="industry" type="string">
+      Company industry.
+    </ResponseField>
+    <ResponseField name="phone_number" type="string">
+      Company phone number.
+    </ResponseField>
+    <ResponseField name="address" type="object">
+      Company address object containing `street`, `city`, `state`, `postal_code`, and `country`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | Neither `email` nor `company_id` was provided. |
+| `404`  | No company found matching the provided criteria. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request GET \
+  --url 'https://api.example.com/company?email=acme%40example.com' \
+  --header 'Authorization: Bearer <token>'
+```
+
+---
+
+## Update a company
+
+Updates one or more fields of an existing company. Only the fields included in the request body are changed; all other fields remain unchanged.
+
+```
+PATCH /company/{company_id}
+```
+
+<Warning>
+  The authenticated user must have Administrator privileges within the company to perform this operation.
+</Warning>
+
+### Path parameters
+
+<ParamField path="company_id" type="integer" required>
+  The ID of the company to update.
+</ParamField>
+
+### Request body
+
+<ParamField body="name" type="string">
+  New display name for the company.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Updated description.
+</ParamField>
+
+<ParamField body="industry" type="string">
+  Updated industry.
+</ParamField>
+
+<ParamField body="phone_number" type="string">
+  Updated contact phone number. Example: `"1236547899"`.
+</ParamField>
+
+<ParamField body="address" type="object">
+  Updated address. Partial updates are supported — only the provided subfields are changed.
+  <Expandable title="address properties">
+    <ParamField body="street" type="string">
+      Street address.
+    </ParamField>
+    <ParamField body="city" type="string">
+      City name.
+    </ParamField>
+    <ParamField body="state" type="string">
+      State or province code.
+    </ParamField>
+    <ParamField body="postal_code" type="string">
+      Postal or ZIP code.
+    </ParamField>
+    <ParamField body="country" type="string">
+      Country name.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response fields
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The updated company record.
+  <Expandable title="data properties">
+    <ResponseField name="id" type="integer">
+      Unique identifier for the company.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      Company email address.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Updated company display name.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Updated company description.
+    </ResponseField>
+    <ResponseField name="industry" type="string">
+      Updated company industry.
+    </ResponseField>
+    <ResponseField name="phone_number" type="string">
+      Updated company phone number.
+    </ResponseField>
+    <ResponseField name="address" type="object">
+      Updated address object containing `street`, `city`, `state`, `postal_code`, and `country`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | The request body contains invalid data. |
+| `500`  | An unexpected server error occurred. |
+
+### Example
+
+```bash
+curl --request PATCH \
+  --url https://api.example.com/company/42 \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Acme Corporation",
+    "industry": "Technology"
+  }'
+```

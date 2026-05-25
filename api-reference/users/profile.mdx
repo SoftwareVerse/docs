@@ -1,0 +1,294 @@
+---
+title: 'Profile'
+description: 'Endpoints for retrieving and updating the authenticated user profile, and listing associated companies.'
+---
+
+## Get user profile
+
+<Badge color="blue">GET</Badge> `/user/get`
+
+Returns the profile of the currently authenticated user.
+
+### Request
+
+<ParamField header="Authorization" type="string" required>
+  JWT Bearer token. Example: `Bearer <access_token>`
+</ParamField>
+
+### Response
+
+Returns a `200 OK` response with the user's profile.
+
+<ResponseField name="message" type="string">
+  Human-readable status message. Example: `"User found"`
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="integer" required>
+      Unique numeric identifier for the user.
+    </ResponseField>
+    <ResponseField name="first_name" type="string">
+      User's first name.
+    </ResponseField>
+    <ResponseField name="last_name" type="string">
+      User's last name.
+    </ResponseField>
+    <ResponseField name="email" type="string" required>
+      User's email address.
+    </ResponseField>
+    <ResponseField name="phone_number" type="string">
+      User's phone number.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Account status. Possible values: `"Awaiting Verification: User must verify their email"`, `"Active: Verified and allowed to log in"`, `"Suspended: Temporarily disabled by admin"`, `"Deactivated: User closed or deleted account"`, `"Banned: Permanently removed for violating terms"`.
+    </ResponseField>
+    <ResponseField name="is_superuser" type="boolean" required>
+      Whether the user has superuser privileges.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Code | Description |
+|------|-------------|
+| `400` | Malformed request. |
+| `401` | Missing or invalid Bearer token. |
+| `404` | User not found. |
+| `500` | Internal server error. |
+
+### Example
+
+```bash
+curl --request GET \
+  --url https://api.example.com/user/get \
+  --header 'Authorization: Bearer <access_token>'
+```
+
+---
+
+## Update user profile
+
+<Badge color="blue">PATCH</Badge> `/user/update`
+
+Updates one or more fields on the authenticated user's profile. All body fields are optional — only the fields you include will be changed.
+
+### Request
+
+<ParamField header="Authorization" type="string" required>
+  JWT Bearer token. Example: `Bearer <access_token>`
+</ParamField>
+
+**Body**
+
+<ParamField body="first_name" type="string">
+  New first name.
+</ParamField>
+
+<ParamField body="last_name" type="string">
+  New last name.
+</ParamField>
+
+<ParamField body="phone_number" type="string">
+  New phone number. Example: `"1236547899"`
+</ParamField>
+
+<ParamField body="password" type="string">
+  New password.
+</ParamField>
+
+### Response
+
+Returns a `201 Created` response with the updated user profile.
+
+<ResponseField name="message" type="string">
+  Human-readable status message. Example: `"User updated successfully"`
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="integer" required>
+      Unique numeric identifier for the user.
+    </ResponseField>
+    <ResponseField name="first_name" type="string">
+      Updated first name.
+    </ResponseField>
+    <ResponseField name="last_name" type="string">
+      Updated last name.
+    </ResponseField>
+    <ResponseField name="email" type="string" required>
+      User's email address.
+    </ResponseField>
+    <ResponseField name="phone_number" type="string">
+      Updated phone number.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Account status. Possible values: `"Awaiting Verification: User must verify their email"`, `"Active: Verified and allowed to log in"`, `"Suspended: Temporarily disabled by admin"`, `"Deactivated: User closed or deleted account"`, `"Banned: Permanently removed for violating terms"`.
+    </ResponseField>
+    <ResponseField name="is_superuser" type="boolean" required>
+      Whether the user has superuser privileges.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Code | Description |
+|------|-------------|
+| `400` | Malformed request body or validation error. |
+| `401` | Missing or invalid Bearer token. |
+| `404` | User not found. |
+| `500` | Internal server error. |
+
+### Example
+
+```bash
+curl --request PATCH \
+  --url https://api.example.com/user/update \
+  --header 'Authorization: Bearer <access_token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "first_name": "Jane",
+    "phone_number": "1236547899"
+  }'
+```
+
+---
+
+## List user companies
+
+<Badge color="blue">GET</Badge> `/user/companies`
+
+Returns a paginated list of companies associated with the authenticated user.
+
+<Warning>
+  This endpoint enforces an account status check. The request will be rejected if the user's account is not active.
+</Warning>
+
+### Request
+
+<ParamField header="Authorization" type="string" required>
+  JWT Bearer token. Example: `Bearer <access_token>`
+</ParamField>
+
+**Query parameters**
+
+<ParamField query="limit" type="integer" default="10">
+  Number of records to return per page. Minimum `1`, maximum `100`.
+</ParamField>
+
+<ParamField query="page" type="integer" default="1">
+  Page number to retrieve (1-indexed).
+</ParamField>
+
+<ParamField query="role_name" type="string">
+  Filter results by the user's role name within the company.
+</ParamField>
+
+<ParamField query="name" type="string">
+  Filter results by company name.
+</ParamField>
+
+<ParamField query="description" type="string">
+  Filter results by company description.
+</ParamField>
+
+<ParamField query="industry" type="string">
+  Filter results by industry.
+</ParamField>
+
+<ParamField query="email" type="string">
+  Filter results by company email address.
+</ParamField>
+
+### Response
+
+Returns a `200 OK` response with a paginated list of companies.
+
+<ResponseField name="message" type="string">
+  Human-readable status message.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="properties">
+    <ResponseField name="records" type="object[]">
+      Array of company objects.
+      <Expandable title="company properties">
+        <ResponseField name="id" type="integer" required>
+          Unique numeric identifier for the company.
+        </ResponseField>
+        <ResponseField name="name" type="string">
+          Company name.
+        </ResponseField>
+        <ResponseField name="description" type="string">
+          Company description.
+        </ResponseField>
+        <ResponseField name="industry" type="string">
+          Industry the company operates in.
+        </ResponseField>
+        <ResponseField name="phone_number" type="string">
+          Company phone number.
+        </ResponseField>
+        <ResponseField name="email" type="string" required>
+          Company email address.
+        </ResponseField>
+        <ResponseField name="address" type="object">
+          Company address.
+          <Expandable title="address properties">
+            <ResponseField name="street" type="string">
+              Street address. Example: `"123 Main St"`
+            </ResponseField>
+            <ResponseField name="city" type="string">
+              City. Example: `"Cape Town"`
+            </ResponseField>
+            <ResponseField name="state" type="string">
+              State or province. Example: `"CT"`
+            </ResponseField>
+            <ResponseField name="postal_code" type="string">
+              Postal code. Example: `"8000"`
+            </ResponseField>
+            <ResponseField name="country" type="string">
+              Country. Example: `"South Africa"`
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="pagination" type="object">
+      Pagination metadata.
+      <Expandable title="pagination properties">
+        <ResponseField name="total_records" type="integer">
+          Total number of matching records.
+        </ResponseField>
+        <ResponseField name="limit" type="integer">
+          Number of records per page.
+        </ResponseField>
+        <ResponseField name="current_page" type="integer">
+          The current page number.
+        </ResponseField>
+        <ResponseField name="total_pages" type="integer">
+          Total number of pages.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error codes
+
+| Code | Description |
+|------|-------------|
+| `400` | Malformed request or validation error. |
+| `401` | Missing or invalid Bearer token. |
+| `403` | Account is not active. |
+| `404` | User not found. |
+| `500` | Internal server error. |
+
+### Example
+
+```bash
+curl --request GET \
+  --url 'https://api.example.com/user/companies?page=1&limit=10&industry=Technology' \
+  --header 'Authorization: Bearer <access_token>'
+```
